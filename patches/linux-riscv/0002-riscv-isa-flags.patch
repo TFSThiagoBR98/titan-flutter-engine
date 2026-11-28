@@ -1,5 +1,5 @@
 # Why: make the RISC-V ISA and ABI explicit because the target triple does not
-# select the required TitanDM rv32gc/ilp32d and rv64gc/lp64d combinations.
+# select the required Titan rv32gc/ilp32d and rv64gc/lp64d combinations.
 diff --git a/engine/src/build/config/compiler/BUILD.gn b/engine/src/build/config/compiler/BUILD.gn
 --- a/engine/src/build/config/compiler/BUILD.gn
 +++ b/engine/src/build/config/compiler/BUILD.gn

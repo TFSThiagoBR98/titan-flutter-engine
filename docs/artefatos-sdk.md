@@ -1,6 +1,6 @@
 # Artefatos do SDK Flutter
 
-O `flutter` tool não usa o `libflutter_engine.so` do TitanDM: para compilar um app, ele baixa zips do engine do
+O `flutter` tool não usa o `libflutter_engine.so` do Titan: para compilar um app, ele baixa zips do engine do
 storage do Google, pelo hash do engine. Este repositório gera esses mesmos zips a partir do engine **com os nossos
 patches**, no mesmo layout, e os instala no SDK pelo próprio `flutter precache`.
 
@@ -23,7 +23,7 @@ Cinco builds, espelhando os builders do CI do Flutter (`engine/src/flutter/ci/bu
 Os builds desktop ligam o shell GTK (`--gtk-shell`, sem `--enable-minimal-linux`, que tiraria as dependências de
 `pkg-config` do GTK) e o fontconfig. O `sky_engine.zip` e o `flutter_gpu.zip` só existem no build Android do
 engine; a pasta de patches `sdk-dart-packages/` os define também no Linux. O Dart SDK é o *prebuilt* que o engine
-usa. O bundle do TitanDM (`host_debug`, sem GTK) não muda.
+usa. O bundle do Titan (`host_debug`, sem GTK) não muda.
 
 ```sh
 scripts/build-matrix.sh --parallel 3 sdk-host-debug sdk-host-release \
@@ -62,5 +62,5 @@ Google só podem vir arquivos fora do engine (as fontes Material e o Gradle wrap
   `libflutter_linux_gtk.so` do bundle release é byte a byte o do nosso zip, e o `libapp.so` (AOT) sai do nosso
   `gen_snapshot`. O app abre no `titan-compositor` (backend virtual, Vulkan): a janela GTK e o conteúdo Flutter
   aparecem.
-- **TitanDM:** `fvm flutter build bundle`, `tools/ci.sh engine` e `tools/ci.sh vulkan` com o SDK usando estes
+- **Titan:** `fvm flutter build bundle`, `tools/ci.sh engine` e `tools/ci.sh vulkan` com o SDK usando estes
   artefatos.

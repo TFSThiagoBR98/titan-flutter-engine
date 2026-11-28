@@ -17,7 +17,7 @@ scripts/build-engine.sh --mode debug|profile|release \
 O script repassa ao GN o `arm_float_abi` e o `titan_target_libc`; tudo o que muda por alvo é decidido **dentro do
 GN**, pelos patches em `patches/` (veja a seção seguinte). Sem `--target-sysroot`, o GN usa o sysroot padrão do alvo
 (`engine/src/build/linux/titan_<alvo>-sysroot`, o link que o `make-buildroot-sysroot.sh` cria); o x64 glibc sem
-sysroot explícito continua com o sysroot Debian do Chromium, que é o do bundle do TitanDM.
+sysroot explícito continua com o sysroot Debian do Chromium, que é o do bundle do Titan.
 
 Cada alvo compila num diretório próprio em `engine/src/out/`: `host_<modo>` para o x64 glibc (o nome padrão do
 Flutter) e `linux_<modo>_<cpu>[_<abi>]_<libc>` para os demais (por exemplo `linux_debug_arm_softfp_musl`). Por isso
@@ -170,7 +170,7 @@ o QEMU correspondente com a CPU padrão (`cortex-a8` no armv7, `cortex-a53` no a
 os alvos que usam `linux-compiler-runtime`. O probe carrega o `libflutter_engine.so`, inicia o engine com o renderer
 por software e um *platform task runner* próprio (sem ele, as tarefas de plataforma nunca rodam e o primeiro quadro
 não sai), manda métricas de 320×240 e espera o primeiro quadro do app (`PROBE_TIMEOUT_SECONDS`, padrão 120). O app
-padrão é o de `tests/qemu/app`; dentro do TitanDM, o app spike. O `scripts/ci.sh probe` usa `TITAN_VARIANTS` (ou a
+padrão é o de `tests/qemu/app`; dentro do Titan, o app spike. O `scripts/ci.sh probe` usa `TITAN_VARIANTS` (ou a
 matriz completa por padrão) e compara o quadro de cada variante com `tests/qemu/expected-frame-hash`
 (`9afdbcd18abd9b35`). O app do probe traz a própria fonte (`tests/qemu/app/fonts`, usada no tema) e desliga a faixa
 DEBUG, que desenha o rótulo com outro estilo: sem fontconfig, o engine cai nas fontes de `/usr/share/fonts`, e o
@@ -196,5 +196,5 @@ suporta ARMv7+, o armv6j (base do Debian armel) fica **fora**.
 O commit e a versão legível ficam em `flutter.lock`. Depois de atualizar o commit, aplique os patches um por vez no
 checkout (`git apply --check`), resolva só os conflitos do código correspondente e regenere cada patch com
 `git diff` (o cabeçalho `diff --git` é obrigatório: o script usa essas linhas para restaurar os arquivos tocados).
-Confirme com o build da matriz, o probe do QEMU e `scripts/test_patch_series.py`; o `engine.lock` do TitanDM recebe o
+Confirme com o build da matriz, o probe do QEMU e `scripts/test_patch_series.py`; o `engine.lock` do Titan recebe o
 hash novo da série.

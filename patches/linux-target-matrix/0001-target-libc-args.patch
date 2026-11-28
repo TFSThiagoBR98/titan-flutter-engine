@@ -1,4 +1,4 @@
-# Why: declare and validate TitanDM's target libc once so every Linux target
+# Why: declare and validate Titan's target libc once so every Linux target
 # can select glibc or musl through the same GN argument.
 diff --git a/engine/src/build/config/BUILDCONFIG.gn b/engine/src/build/config/BUILDCONFIG.gn
 index a6c8100d434..7b582339e73 100644
@@ -8,7 +8,7 @@ index a6c8100d434..7b582339e73 100644
  #   even if the value is overridden, which is wasteful. See first bullet.
  
  declare_args() {
-+  # Select the libc used by TitanDM's non-default Linux target sysroots.
++  # Select the libc used by Titan's non-default Linux target sysroots.
 +  titan_target_libc = "glibc"
 +
    # How many symbols to include in the build. This affects the performance of

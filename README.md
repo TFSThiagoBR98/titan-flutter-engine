@@ -1,11 +1,11 @@
 # titan-flutter-engine
 
-Patches e build do Flutter Engine usado pelo TitanDM: aplica os patches sobre
+Patches e build do Flutter Engine usado pelo Titan: aplica os patches sobre
 um commit fixado do Flutter, compila o engine (Linux x86_64 e
 cross-compilação para armv7-a hard/soft, arm64, riscv32 e riscv64) e publica os
 artefatos.
 
-O build x64 debug é o bundle usado pelo TitanDM. Cada alvo é CPU × ABI de
+O build x64 debug é o bundle usado pelo Titan. Cada alvo é CPU × ABI de
 ponto flutuante (ARM) × libc (`glibc` ou `musl`); a matriz oficial, com o
 estado de cada alvo, está em [docs/plataformas.md](docs/plataformas.md), e o
 como compilar em [docs/cross-compilacao.md](docs/cross-compilacao.md). A CI
@@ -27,11 +27,11 @@ completo de CPU do runner.
 ## Compilar
 
 O script usa `.build_flutter/` ao lado do checkout que o chama como espaço de
-trabalho, `ccache` e os caches do depot_tools. No superprojeto TitanDM, os
+trabalho, `ccache` e os caches do depot_tools. No superprojeto Titan, os
 artefatos locais aparecem em `third_party/flutter-engine/`.
 
 ```sh
-# x86_64, o bundle consumido pelo TitanDM
+# x86_64, o bundle consumido pelo Titan
 scripts/build-engine.sh --mode debug
 
 # ARMv7-A hard-float e soft-float com sysroots Buildroot
@@ -99,7 +99,7 @@ Cada alvo compila num diretório próprio em `engine/src/out/`; a fase de patch
 roda sob `flock` e é pulada quando o checkout já está com a mesma série. Os
 logs ficam em `.build_flutter/matrix/`. Debug e profile compilam sem LTO.
 
-O hash usado pelo lockfile do TitanDM é calculado sobre os bytes dos arquivos
+O hash usado pelo lockfile do Titan é calculado sobre os bytes dos arquivos
 `series` base e extras, além de todos os patches das pastas listadas, nessa
 ordem. READMEs de funcionalidade não entram no hash; trocar ou remover uma
 série extra força a reaplicação do checkout.
@@ -161,7 +161,7 @@ Os mesmos estágios rodam localmente. Os caminhos vêm de `scripts/lib/paths.sh`
 sysroots) e `TITAN_BUNDLE_DIR` (bundles e `dist/`). No CI, eles apontam para
 `/mnt/titan/work` e `/mnt/titan/bundles`; o ccache fica em
 `/mnt/titan/work/ccache` e é salvo por `actions/cache`. Sem as variáveis, dentro
-do TitanDM valem `.build_flutter/` e `third_party/flutter-engine/` do
+do Titan valem `.build_flutter/` e `third_party/flutter-engine/` do
 superprojeto; num clone isolado, `.build_flutter/` e `artifacts/` do próprio
 repositório.
 
@@ -202,7 +202,7 @@ scripts/sysroot-cache.sh publish titan_arm64_glibc_defconfig
 inicia o engine com o renderer por software e espera o primeiro quadro de um app. Use `--target` com os nomes da
 matriz; `--abi x64|hf|softfp|softfp-musl` permanece como apelido para os quatro alvos históricos. O x64 glibc roda
 nativamente; os demais usam o QEMU e a CPU padrão do alvo. O app padrão é o de `tests/qemu/app` (gerado por
-`scripts/build-probe-app.sh`); dentro do TitanDM, o app spike do superprojeto; `--assets <dir>` escolhe outro.
+`scripts/build-probe-app.sh`); dentro do Titan, o app spike do superprojeto; `--assets <dir>` escolhe outro.
 
 ```sh
 scripts/qemu-probe.sh --target x64-debug

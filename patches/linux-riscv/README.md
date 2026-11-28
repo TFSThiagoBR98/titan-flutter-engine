@@ -1,7 +1,7 @@
 # RISC-V Linux
 
 Habilita os alvos RISC-V no wrapper GN do Flutter e fixa as combinações de
-ISA/ABI usadas pelo TitanDM.
+ISA/ABI usadas pelo Titan.
 
 | Patch | Por quê | Plataformas afetadas |
 |---|---|---|

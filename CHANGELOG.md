@@ -87,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Nome Titan (ADR-0029)
 - Runtime SPI U1-1: a base do Flutter Engine foi atualizada para `327cc39`; a
   série foi reaplicada e exportada com 192 patches, preservando as mudanças do
   upstream, a separação da API de host do core e o ciclo de vida de passes do

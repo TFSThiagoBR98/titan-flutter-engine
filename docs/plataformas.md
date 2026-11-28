@@ -5,7 +5,7 @@ como cada um é escolhido e compilado está em [cross-compilacao.md](cross-compi
 
 | Alvo | Tripla do Clang | Sysroot (`--target-sysroot` / padrão) | Defconfig Buildroot | Runtime do compilador | Dart SDK do build | Estado |
 |---|---|---|---|---|---|---|
-| x86_64 glibc | padrão do Flutter | Debian do Chromium | — | compiler-rt embutido | prebuilt | compilado; bundle do TitanDM |
+| x86_64 glibc | padrão do Flutter | Debian do Chromium | — | compiler-rt embutido | prebuilt | compilado; bundle do Titan |
 | x86_64 musl | `x86_64-linux-musl` | `titan_x64_musl` | `titan_x64_musl_defconfig` | GCC do sysroot | do fonte | compilado + QEMU (ferramentas de host no `clang_x64_host`, glibc) |
 | arm64 glibc | `aarch64-linux-gnu` | `titan_arm64_glibc` | `titan_arm64_glibc_defconfig` | compiler-rt embutido | prebuilt | compilado + QEMU |
 | arm64 musl | `aarch64-linux-musl` | `titan_arm64_musl` | `titan_arm64_musl_defconfig` | GCC do sysroot | do fonte | compilado + QEMU |
@@ -34,7 +34,7 @@ como cada um é escolhido e compilado está em [cross-compilacao.md](cross-compi
 ## Verificação da fase F2.5-M1
 
 Build completo da matriz debug (2026-10-15, `build-matrix.sh`, orçamento de 8 núcleos): os **12 alvos** compilam e
-dão o mesmo quadro no probe do QEMU (`b49a7f31cecb7983`, app spike do TitanDM). Tempos de build a frio, dois alvos por
+dão o mesmo quadro no probe do QEMU (`b49a7f31cecb7983`, app spike do Titan). Tempos de build a frio, dois alvos por
 vez: arm64 ≈ 36 min, armv7-a hard musl ≈ 34 min, riscv64 ≈ 52–56 min, riscv32 ≈ 51 min; o x86_64 musl, com o ccache
 quente, 7,5 min.
 

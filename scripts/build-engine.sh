@@ -828,7 +828,7 @@ if [[ "$mode" != debug ]]; then
   run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" flutter:gen_snapshot
 fi
 
-# The bare commit name is the TitanDM bundle (x64 glibc debug); every other
+# The bare commit name is the Titan bundle (x64 glibc debug); every other
 # target gets the full <commit>-<mode>-<cpu>[-<abi>][-musl] name.
 variant="$flutter_commit"
 if [[ "$mode" != debug || "$cpu" != x64 || "$libc" == musl ]]; then
