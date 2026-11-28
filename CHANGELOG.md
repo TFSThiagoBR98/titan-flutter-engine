@@ -81,6 +81,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Runtime SPI U1-2: compute shaders do `flutter_gpu` passam pela ABI 0.30 do SPI, com dispatch verificado pelo
   `libflutter_engine_core.so` em C, validação compatível com o upstream e o check do alvo `core gpu compute`.
 
+### Removed
+
+- O Runtime SPI e as verificações do core foram para o flutter-rs.
+
 ### Changed
 
 - Runtime SPI U1-1: a base do Flutter Engine foi atualizada para `327cc39`; a
