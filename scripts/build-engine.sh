@@ -660,6 +660,15 @@ patch_state="$flutter_dir/.titan-patches.sha256"
   if [[ -f "$patch_state" && "$(<"$patch_state")" == "$patches_sha256_actual" ]]; then
     printf 'patch series already applied: %s\n' "$patches_sha256_actual"
   else
+    if [[ -f "$patch_state" ]]; then
+      # A changed series can remove files created by an older series. Reset all
+      # gclient-managed repositories before restoring the current patch paths.
+      if command -v gclient >/dev/null 2>&1; then
+        (cd "$flutter_dir" && gclient sync -D --reset --no-history)
+      fi
+      git -C "$flutter_dir" reset --hard "$flutter_commit"
+      rm -rf "$flutter_dir/engine/src/flutter/runtime_spi"
+    fi
     restore_patch_paths
 
     for patch in "${patches[@]}"; do
