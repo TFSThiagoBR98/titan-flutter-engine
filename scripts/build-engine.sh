@@ -19,6 +19,7 @@ Options:
   --arm-float-abi hard|softfp|soft  ARM float ABI (only with --cpu arm)
   --libc glibc|musl                 Target libc (default: glibc)
   --runtime dart|none               Build the Dart runtime (default: dart)
+  --extra-series <dir>              Apply an additional patch series (repeatable)
   --target-sysroot <dir>             Target sysroot for cross-compilation
   --gn-only                          Configure GN without running Ninja
   --unittests                        Enable engine unit tests and benchmarks
@@ -49,6 +50,7 @@ verify_bundle() {
   local target_cpu=$2
   local target_libc=$3
   local expected_arm_abi=$4
+  local verify_core=$5
   local bundle_directory core_library core_archive toolchain_bin
   local clang llvm_ar llvm_nm
   local temporary_directory archive_member
@@ -145,49 +147,51 @@ verify_bundle() {
     printf 'glibc max symbol: %s\n' "${max_glibc_symbol:-none}"
   fi
 
-  [[ -f "$core_library" ]] || die "core library is missing from bundle: $core_library"
-  [[ -f "$core_archive" ]] || die "static core library is missing from bundle: $core_archive"
-  [[ -x "$clang" ]] || die "toolchain clang is missing: $clang"
-  [[ -x "$llvm_ar" ]] || die "toolchain llvm-ar is missing: $llvm_ar"
-  [[ -x "$llvm_nm" ]] || die "toolchain llvm-nm is missing: $llvm_nm"
-  verify_elf_header "$core_library"
+  if ((verify_core)); then
+    [[ -f "$core_library" ]] || die "core library is missing from bundle: $core_library"
+    [[ -f "$core_archive" ]] || die "static core library is missing from bundle: $core_archive"
+    [[ -x "$clang" ]] || die "toolchain clang is missing: $clang"
+    [[ -x "$llvm_ar" ]] || die "toolchain llvm-ar is missing: $llvm_ar"
+    [[ -x "$llvm_nm" ]] || die "toolchain llvm-nm is missing: $llvm_nm"
+    verify_elf_header "$core_library"
 
-  temporary_directory=$(mktemp -d)
-  mapfile -t archive_members < <("$llvm_ar" t "$core_archive")
-  ((${#archive_members[@]} == 1)) || \
-    die "static core archive must contain one object: $core_archive"
-  archive_member=${archive_members[0]}
-  (
-    cd "$temporary_directory"
-    "$llvm_ar" x "$core_archive" "$archive_member"
-  ) || die "could not extract static core archive: $core_archive"
-  verify_elf_header "$temporary_directory/$archive_member"
+    temporary_directory=$(mktemp -d)
+    mapfile -t archive_members < <("$llvm_ar" t "$core_archive")
+    ((${#archive_members[@]} == 1)) || \
+      die "static core archive must contain one object: $core_archive"
+    archive_member=${archive_members[0]}
+    (
+      cd "$temporary_directory"
+      "$llvm_ar" x "$core_archive" "$archive_member"
+    ) || die "could not extract static core archive: $core_archive"
+    verify_elf_header "$temporary_directory/$archive_member"
 
-  local static_symbols="$temporary_directory/static-symbols.txt"
-  local dynamic_symbols="$temporary_directory/dynamic-symbols.txt"
-  if ! "$llvm_nm" --extern-only --defined-only "$core_archive" |
-    awk '$NF !~ /:$/ && $NF != "" { print $NF }' | sort -u >"$static_symbols"; then
-    die "llvm-nm failed for $core_archive"
-  fi
-  if ! "$llvm_nm" -D --defined-only "$core_library" |
-    awk '$NF ~ /^FlutterCore/ { print $NF }' | sort -u >"$dynamic_symbols"; then
-    die "llvm-nm failed for $core_library"
-  fi
-  if ! diff -u "$dynamic_symbols" "$static_symbols"; then
-    die "static core symbols differ from the dynamic core exports"
-  fi
+    local static_symbols="$temporary_directory/static-symbols.txt"
+    local dynamic_symbols="$temporary_directory/dynamic-symbols.txt"
+    if ! "$llvm_nm" --extern-only --defined-only "$core_archive" |
+      awk '$NF !~ /:$/ && $NF != "" { print $NF }' | sort -u >"$static_symbols"; then
+      die "llvm-nm failed for $core_archive"
+    fi
+    if ! "$llvm_nm" -D --defined-only "$core_library" |
+      awk '$NF ~ /^FlutterCore/ { print $NF }' | sort -u >"$dynamic_symbols"; then
+      die "llvm-nm failed for $core_library"
+    fi
+    if ! diff -u "$dynamic_symbols" "$static_symbols"; then
+      die "static core symbols differ from the dynamic core exports"
+    fi
 
-  local header_smoke="$temporary_directory/core_header_smoke.c"
-  cat >"$header_smoke" <<'EOF'
+    local header_smoke="$temporary_directory/core_header_smoke.c"
+    cat >"$header_smoke" <<'EOF'
 #include "flutter_core_host.h"
 
 int main(void) {
   return 0;
 }
 EOF
-  "$clang" -fsyntax-only -I"$bundle_directory/include" "$header_smoke" || \
-    die "core public headers do not compile from the bundle"
-  rm -rf "$temporary_directory"
+    "$clang" -fsyntax-only -I"$bundle_directory/include" "$header_smoke" || \
+      die "core public headers do not compile from the bundle"
+    rm -rf "$temporary_directory"
+  fi
 }
 
 mode=debug
@@ -208,6 +212,7 @@ enable_fontconfig=0
 ninja_targets=()
 out_name_arg=
 print_out_name=0
+extra_series_dirs=()
 while (($# > 0)); do
   case "$1" in
     --mode)
@@ -253,6 +258,20 @@ while (($# > 0)); do
       ;;
     --runtime=*)
       runtime=${1#*=}
+      shift
+      ;;
+    --extra-series)
+      (($# >= 2)) || die "--extra-series requires a value"
+      [[ -d "$2" ]] || die "extra series directory does not exist: $2"
+      extra_series_dirs+=("$(cd "$2" && pwd -P)")
+      shift 2
+      ;;
+    --extra-series=*)
+      extra_series_directory=${1#*=}
+      [[ -n "$extra_series_directory" ]] || die "--extra-series requires a value"
+      [[ -d "$extra_series_directory" ]] || \
+        die "extra series directory does not exist: $extra_series_directory"
+      extra_series_dirs+=("$(cd "$extra_series_directory" && pwd -P)")
       shift
       ;;
     --target-sysroot)
@@ -415,12 +434,23 @@ flutter_commit=$(value flutter_commit)
 [[ -n "$flutter_commit" ]] || die "flutter.lock is missing flutter_commit"
 
 [[ -f "$series_file" ]] || die "patch series is missing: $series_file"
+for extra_series_dir in "${extra_series_dirs[@]}"; do
+  [[ -f "$extra_series_dir/series" ]] || \
+    die "extra series directory does not contain series: $extra_series_dir"
+done
 
 patch_folders=()
+series_directories=("$patch_dir" "${extra_series_dirs[@]}")
+series_directory_arguments=()
+for series_directory in "${series_directories[@]}"; do
+  series_directory_arguments+=(--series-dir "$series_directory")
+done
+patch_folders_output=$(python3 "$repository_root/scripts/patch_series.py" \
+  "${series_directory_arguments[@]}") || die "could not parse patch series"
 while IFS= read -r folder; do
   [[ -n "$folder" ]] || continue
-  patch_folders+=("$patch_dir/$folder")
-done < <(python3 "$repository_root/scripts/patch_series.py" --series "$series_file" --all)
+  patch_folders+=("$folder")
+done <<< "$patch_folders_output"
 
 patches=()
 for folder in "${patch_folders[@]}"; do
@@ -436,14 +466,21 @@ while IFS=$'\t' read -r repo path; do
   [[ -n "$repo" && -n "$path" ]] || continue
   all_patch_repositories+=("$repo")
   all_patch_paths+=("$path")
-done < <(python3 "$repository_root/scripts/patch_series.py" --patch-root "$patch_dir" --paths)
+done < <(python3 "$repository_root/scripts/patch_series.py" --paths \
+  "${series_directory_arguments[@]}")
 
 patches_sha256() {
   if ((${#patches[@]} == 0)); then
-    printf '' | sha256sum | cut -d' ' -f1
+    {
+      for series_directory in "${series_directories[@]}"; do
+        cat "$series_directory/series"
+      done
+    } | sha256sum | cut -d' ' -f1
   else
     {
-      cat "$series_file"
+      for series_directory in "${series_directories[@]}"; do
+        cat "$series_directory/series"
+      done
       cat "${patches[@]}"
     } | sha256sum | cut -d' ' -f1
   fi
@@ -636,6 +673,11 @@ patch_state="$flutter_dir/.titan-patches.sha256"
   fi
 ) 9>"$patch_lock"
 
+runtime_spi_available=0
+if [[ -d "$engine_src/flutter/runtime_spi/include" ]]; then
+  runtime_spi_available=1
+fi
+
 fvm_root=${FVM_ROOT:-${HOME}/fvm}
 fvm_sdk="$fvm_root/versions/custom_titan"
 mkdir -p "$fvm_root/versions"
@@ -741,7 +783,7 @@ if ((gn_only)); then
 fi
 
 printf 'building Flutter Engine in %s\n' "$out_dir"
-if [[ "$runtime" == none ]]; then
+if [[ "$runtime" == none && "$runtime_spi_available" == 1 ]]; then
   run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" \
     flutter/shell/platform/embedder:flutter_engine_core_library \
     flutter/shell/platform/embedder:flutter_engine_core_static \
@@ -756,15 +798,23 @@ if ((${#ninja_targets[@]} > 0)); then
   printf 'selected Ninja targets complete: %s\n' "$out_dir"
   exit 0
 fi
-run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" \
-  flutter/shell/platform/embedder:flutter_engine_library \
-  flutter/shell/platform/embedder:copy_headers \
-  flutter/shell/platform/embedder:flutter_engine_core_library \
-  flutter/shell/platform/embedder:flutter_engine_core_static \
-  flutter/shell/platform/embedder:copy_core_headers
-for artifact in libflutter_engine_core.so libflutter_engine_core.a; do
-  [[ -f "$out_dir/$artifact" ]] || die "engine build did not produce $out_dir/$artifact"
-done
+build_targets=(
+  flutter/shell/platform/embedder:flutter_engine_library
+  flutter/shell/platform/embedder:copy_headers
+)
+if ((runtime_spi_available)); then
+  build_targets+=(
+    flutter/shell/platform/embedder:flutter_engine_core_library
+    flutter/shell/platform/embedder:flutter_engine_core_static
+    flutter/shell/platform/embedder:copy_core_headers
+  )
+fi
+run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" "${build_targets[@]}"
+if ((runtime_spi_available)); then
+  for artifact in libflutter_engine_core.so libflutter_engine_core.a; do
+    [[ -f "$out_dir/$artifact" ]] || die "engine build did not produce $out_dir/$artifact"
+  done
+fi
 if [[ "$mode" != debug ]]; then
   run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" flutter:gen_snapshot
 fi
@@ -786,26 +836,33 @@ stage=$(mktemp -d "$artifact_root/.stage.XXXXXX")
 chmod 755 "$stage"  # mktemp creates 0700; the bundle is read by other tools
 trap 'rm -rf "$stage"' EXIT
 
-for artifact in \
-  libflutter_engine.so \
-  libflutter_engine_core.so \
-  libflutter_engine_core.a \
-  flutter_embedder.h \
-  icudtl.dat; do
+bundle_artifacts=(libflutter_engine.so flutter_embedder.h icudtl.dat)
+if ((runtime_spi_available)); then
+  bundle_artifacts=(
+    libflutter_engine.so
+    libflutter_engine_core.so
+    libflutter_engine_core.a
+    flutter_embedder.h
+    icudtl.dat
+  )
+fi
+for artifact in "${bundle_artifacts[@]}"; do
   [[ -f "$out_dir/$artifact" ]] || die "engine build did not produce $out_dir/$artifact"
   cp -a "$out_dir/$artifact" "$stage/$artifact"
 done
 include_stage="$stage/include"
-runtime_spi_include="$flutter_dir/engine/src/flutter/runtime_spi/include"
 embedder_include="$flutter_dir/engine/src/flutter/shell/platform/embedder"
-mkdir -p "$include_stage/flutter/runtime_spi/include" \
-  "$include_stage/flutter/shell/platform/embedder"
-cp -a "$embedder_include/flutter_core_host.h" "$include_stage/flutter_core_host.h"
+mkdir -p "$include_stage/flutter/shell/platform/embedder"
 cp -a "$embedder_include/embedder.h" \
   "$include_stage/flutter/shell/platform/embedder/embedder.h"
-for header in "$runtime_spi_include"/*.h; do
-  cp -a "$header" "$include_stage/flutter/runtime_spi/include/"
-done
+if ((runtime_spi_available)); then
+  runtime_spi_include="$flutter_dir/engine/src/flutter/runtime_spi/include"
+  mkdir -p "$include_stage/flutter/runtime_spi/include"
+  cp -a "$embedder_include/flutter_core_host.h" "$include_stage/flutter_core_host.h"
+  for header in "$runtime_spi_include"/*.h; do
+    cp -a "$header" "$include_stage/flutter/runtime_spi/include/"
+  done
+fi
 if [[ "$mode" != debug ]]; then
   [[ -f "$out_dir/gen_snapshot" ]] || die "engine build did not produce $out_dir/gen_snapshot"
   cp -a "$out_dir/gen_snapshot" "$stage/gen_snapshot"
@@ -816,7 +873,7 @@ printf '%s\n' "$stamp" > "$stage/.complete"
 rm -rf "$dest"
 mv "$stage" "$dest"
 
-verify_bundle "$dest/libflutter_engine.so" "$cpu" "$libc" "${arm_float_abi:-softfp}"
+verify_bundle "$dest/libflutter_engine.so" "$cpu" "$libc" "${arm_float_abi:-softfp}" "$runtime_spi_available"
 
 if ((zip_output)); then
   dist="$artifact_root/dist"

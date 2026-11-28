@@ -446,6 +446,44 @@ run_engine --gn-only
   exit 1
 }
 
+extra_series_one="$standalone_repository/extra-one"
+extra_series_two="$standalone_repository/extra-two"
+mkdir -p "$extra_series_one/extra-patches-one" "$extra_series_two/extra-patches-two"
+printf '%s\n' extra-patches-one > "$extra_series_one/series"
+printf '%s\n' extra-patches-two > "$extra_series_two/series"
+cat > "$extra_series_one/extra-patches-one/0001-extra-one.patch" <<'EOF'
+diff --git a/README b/README
+--- a/README
++++ b/README
+@@ -1 +1 @@
+-patched Flutter checkout
++first extra patch
+EOF
+cat > "$extra_series_two/extra-patches-two/0001-extra-two.patch" <<'EOF'
+diff --git a/README b/README
+--- a/README
++++ b/README
+@@ -1 +1 @@
+-first extra patch
++second extra patch
+EOF
+(cd "$standalone_repository" && run_engine --gn-only \
+  --extra-series extra-one --extra-series extra-two)
+[[ "$(<"$flutter_directory/README")" == 'second extra patch' ]] || {
+  printf 'extra patch series were not applied in option order\n' >&2
+  exit 1
+}
+
+extra_series_without_series="$standalone_repository/extra-without-series"
+mkdir -p "$extra_series_without_series"
+if (cd "$standalone_repository" && run_engine --gn-only \
+  --extra-series extra-without-series) >"$temporary_directory/missing-series.log" 2>&1; then
+  printf 'build-engine accepted an extra series directory without series\n' >&2
+  exit 1
+fi
+assert_log_contains "$temporary_directory/missing-series.log" \
+  'extra series directory does not contain series'
+
 : > "$gn_log"
 run_engine --mode profile --gtk-shell --enable-fontconfig --gn-only
 assert_log_contains "$gn_log" '--target-dir host_profile'

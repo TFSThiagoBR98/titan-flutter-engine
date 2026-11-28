@@ -6,7 +6,12 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from patch_series import collect_patch_paths, parse_all_series, parse_series
+from patch_series import (
+    collect_patch_paths,
+    parse_all_series,
+    parse_series,
+    parse_series_directories,
+)
 
 
 class PatchSeriesTest(unittest.TestCase):
@@ -78,6 +83,39 @@ new file mode 100644
             parse_all_series(series),
             ["linux-target-matrix", "linux-compiler-runtime", "linux-musl"],
         )
+
+    def test_concatenates_base_and_extra_series_in_order(self) -> None:
+        with TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            base_directory = root / "base"
+            extra_directory = root / "extra"
+            base_folder = base_directory / "base-group"
+            extra_folder = extra_directory / "extra-group"
+            base_folder.mkdir(parents=True)
+            extra_folder.mkdir(parents=True)
+            (base_directory / "series").write_text("base-group\n", encoding="utf-8")
+            (extra_directory / "series").write_text(
+                "extra-group\n", encoding="utf-8"
+            )
+
+            self.assertEqual(
+                parse_series_directories([base_directory, extra_directory]),
+                [base_folder, extra_folder],
+            )
+
+    def test_rejects_missing_folder_in_an_extra_series(self) -> None:
+        with TemporaryDirectory() as temporary_directory:
+            extra_directory = Path(temporary_directory) / "extra"
+            extra_directory.mkdir()
+            (extra_directory / "series").write_text(
+                "missing-group\n", encoding="utf-8"
+            )
+
+            with self.assertRaisesRegex(
+                ValueError,
+                f"patch folder does not exist: {extra_directory / 'missing-group'}",
+            ):
+                parse_series_directories([extra_directory])
 
 
 if __name__ == "__main__":

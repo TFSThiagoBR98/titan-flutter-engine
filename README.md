@@ -79,6 +79,11 @@ GN. Assim, builds de alvos diferentes compartilham o mesmo checkout. Cada pasta
 tem um README com a tabela patch → por quê → plataformas afetadas. O parser
 continua aceitando condições `chave=valor` para séries antigas.
 
+Uma série adicional pode ser aplicada depois das pastas base com
+`--extra-series <dir>`; a opção pode ser repetida, e cada diretório contém seu
+próprio arquivo `series`. Caminhos relativos são resolvidos a partir do
+diretório de chamada, e as séries extras são aplicadas na ordem das opções.
+
 O fluxo `runtime-spi` mantém os seams do engine em um branch baseado no commit
 de `flutter.lock`, sem alterar o checkout usado pelo build. Prepare o worktree,
 desenvolva cada mudança em um commit e exporte os commits como patches:
@@ -109,9 +114,10 @@ Cada alvo compila num diretório próprio em `engine/src/out/`; a fase de patch
 roda sob `flock` e é pulada quando o checkout já está com a mesma série. Os
 logs ficam em `.build_flutter/matrix/`. Debug e profile compilam sem LTO.
 
-O hash usado pelo lockfile do TitanDM é calculado sobre os bytes de
-`patches/series` e de todos os patches de todas as pastas listadas, nessa
-ordem. READMEs de funcionalidade não entram no hash.
+O hash usado pelo lockfile do TitanDM é calculado sobre os bytes dos arquivos
+`series` base e extras, além de todos os patches das pastas listadas, nessa
+ordem. READMEs de funcionalidade não entram no hash; trocar ou remover uma
+série extra força a reaplicação do checkout.
 
 Para atualizar o Flutter, altere `flutter_commit` e `flutter` em
 `flutter.lock`, confira o novo checkout com o script e reaplique cada patch

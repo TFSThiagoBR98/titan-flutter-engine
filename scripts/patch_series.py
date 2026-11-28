@@ -92,20 +92,59 @@ def parse_all_series(series: str) -> list[str]:
     return selected
 
 
+def parse_series_directories(series_directories: Iterable[Path]) -> list[Path]:
+    """Return the patch folders from each series directory in order."""
+    selected: list[Path] = []
+    for series_directory in series_directories:
+        series_directory = series_directory.resolve()
+        series_path = series_directory / "series"
+        if not series_path.is_file():
+            raise ValueError(f"series file does not exist: {series_path}")
+        folders = parse_all_series(series_path.read_text(encoding="utf-8"))
+        for folder in folders:
+            patch_directory = series_directory / folder
+            if not patch_directory.is_dir():
+                raise ValueError(f"patch folder does not exist: {patch_directory}")
+            selected.append(patch_directory)
+    return selected
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--series", type=Path)
+    parser.add_argument("--series-dir", type=Path, action="append")
     parser.add_argument("--cpu")
     parser.add_argument("--libc", default="glibc")
     parser.add_argument("--all", action="store_true")
-    parser.add_argument("--patch-root", type=Path)
+    parser.add_argument("--patch-root", type=Path, action="append")
     parser.add_argument("--paths", action="store_true")
     arguments = parser.parse_args()
+    if arguments.series_dir:
+        try:
+            patch_directories = parse_series_directories(arguments.series_dir)
+        except ValueError as error:
+            parser.error(str(error))
+        if arguments.paths:
+            patch_paths = [
+                patch_path
+                for patch_directory in patch_directories
+                for patch_path in sorted(patch_directory.rglob("*.patch"))
+            ]
+            for path in collect_patch_paths(patch_paths):
+                print(path)
+            return 0
+        for patch_directory in patch_directories:
+            print(patch_directory)
+        return 0
     if arguments.paths:
-        if arguments.patch_root is None:
+        if not arguments.patch_root:
             parser.error("--paths requires --patch-root")
         for path in collect_patch_paths(
-            sorted(arguments.patch_root.rglob("*.patch"))
+            [
+                patch_path
+                for patch_root in arguments.patch_root
+                for patch_path in sorted(patch_root.rglob("*.patch"))
+            ]
         ):
             print(path)
         return 0

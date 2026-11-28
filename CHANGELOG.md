@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `scripts/build-engine.sh` aceita séries extras repetíveis com
+  `--extra-series <dir>`, inclui todas as séries no hash de aplicação e só
+  publica os artefatos do Runtime SPI quando o fonte aplicado os contém.
 - `scripts/build-engine.sh --unittests` builds the engine gtests and benchmarks;
   `scripts/run-engine-tests.sh` runs them from `engine/src` against a list of known failures.
 - `scripts/patch-branch.sh` keeps a patch folder as commits in a worktree of the Flutter checkout and exports
