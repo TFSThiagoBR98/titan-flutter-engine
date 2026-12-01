@@ -44,6 +44,13 @@ jobs:
             defconfig: titan_riscv64_glibc_defconfig
           - variant: riscv64-musl-debug
             defconfig: titan_riscv64_musl_defconfig
+          # AOT engines (R13): libflutter_engine.so in profile/release mode plus gen_snapshot.
+          - variant: x64-profile
+            defconfig: ''
+          - variant: x64-release
+            defconfig: ''
+          - variant: arm64-release
+            defconfig: titan_arm64_glibc_defconfig
     env:
       TITAN_WORK_DIR: /mnt/titan/work
       TITAN_BUNDLE_DIR: /mnt/titan/bundles
@@ -94,7 +101,10 @@ jobs:
           path: /mnt/titan/work/ccache
           key: ccache-${{ matrix.variant }}-${{ hashFiles('flutter.lock', 'patches/**') }}-${{ github.run_id }}
 
+      # The QEMU probe runs a JIT kernel snapshot, which profile and release engines
+      # cannot load; their bundles are checked by build-engine.sh (verify_bundle).
       - name: Probe engine bundles
+        if: endsWith(matrix.variant, '-debug')
         run: scripts/ci.sh probe
 
       - name: Package engine bundles

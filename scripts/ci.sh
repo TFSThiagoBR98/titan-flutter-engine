@@ -178,6 +178,9 @@ archive_name_for_variant() {
     arm-softfp-musl-debug) suffix=-debug-arm-softfp-musl ;;
     riscv64-glibc-debug) suffix=-debug-riscv64 ;;
     riscv64-musl-debug) suffix=-debug-riscv64-musl ;;
+    x64-profile) suffix=-profile-x64 ;;
+    x64-release) suffix=-release-x64 ;;
+    arm64-release) suffix=-release-arm64 ;;
     *) return 1 ;;
   esac
   printf 'flutter-engine-%s%s.zip\n' "$flutter_commit" "$suffix"

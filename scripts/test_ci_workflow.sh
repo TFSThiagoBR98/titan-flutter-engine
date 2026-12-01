@@ -42,6 +42,9 @@ expected = {
   'arm-softfp-musl-debug' => 'titan_armv7a_softfp_musl_defconfig',
   'riscv64-glibc-debug' => 'titan_riscv64_glibc_defconfig',
   'riscv64-musl-debug' => 'titan_riscv64_musl_defconfig',
+  'x64-profile' => '',
+  'x64-release' => '',
+  'arm64-release' => 'titan_arm64_glibc_defconfig',
 }
 actual = build.dig('strategy', 'matrix', 'include').to_h do |entry|
   [entry.fetch('variant'), entry.fetch('defconfig')]
@@ -78,6 +81,8 @@ runs = steps.filter_map { |step| step['run'] }.join("\n")
 %w[deps build probe package].each do |stage|
   raise "missing ci stage #{stage}" unless runs.include?("scripts/ci.sh #{stage}")
 end
+probe_step = steps.find { |step| step['run']&.include?('scripts/ci.sh probe') }
+raise 'probe must run only for debug engines' unless probe_step['if'] == "endsWith(matrix.variant, '-debug')"
 sysroot_step = steps.find { |step| step['run']&.include?('scripts/ci.sh sysroot') }
 raise 'sysroot step is missing' unless sysroot_step
 raise 'sysroot step must be conditional' unless sysroot_step['if'] == "matrix.defconfig != ''"

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CI builds the AOT engines `x64-profile`, `x64-release` and `arm64-release` (libflutter_engine.so plus
+  `gen_snapshot`); the QEMU probe stays on the debug engines, which load the JIT kernel.
 - `scripts/build-engine.sh` aceita séries extras repetíveis com
   `--extra-series <dir>`, inclui todas as séries no hash de aplicação e só
   publica os artefatos do Runtime SPI quando o fonte aplicado os contém.
