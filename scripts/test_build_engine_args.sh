@@ -108,9 +108,14 @@ if [[ "${1:-}" == -C ]]; then
   : > "$output_directory/libflutter_engine.so"
   : > "$output_directory/flutter_embedder.h"
   : > "$output_directory/icudtl.dat"
-  if [[ " $* " == *' flutter:gen_snapshot '* ]]; then
-    : > "$output_directory/gen_snapshot"
-  fi
+  for target in "$@"; do
+    case "$target" in
+      gen_snapshot|clang_x64/gen_snapshot)
+        mkdir -p "$(dirname "$output_directory/$target")"
+        : > "$output_directory/$target"
+        ;;
+    esac
+  done
 fi
 EOF
 chmod +x "$fake_ninja"
@@ -496,7 +501,7 @@ assert_log_not_contains "$ninja_log" 'flutter/shell/platform/embedder:flutter_en
 : > "$ninja_log"
 run_engine --mode release --out "$temporary_directory/release-bundle"
 assert_log_contains "$ninja_log" 'flutter/shell/platform/embedder:flutter_engine_library'
-assert_log_contains "$ninja_log" 'flutter:gen_snapshot'
+assert_log_contains "$ninja_log" ' gen_snapshot'
 [[ -f "$temporary_directory/release-bundle/$flutter_commit-release-x64/gen_snapshot" ]] || {
   printf 'release bundle did not include gen_snapshot\n' >&2
   exit 1

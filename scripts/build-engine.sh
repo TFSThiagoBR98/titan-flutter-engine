@@ -825,7 +825,13 @@ if ((runtime_spi_available)); then
   done
 fi
 if [[ "$mode" != debug ]]; then
-  run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" flutter:gen_snapshot
+  # gen_snapshot runs on the build host and emits code for the target: a native build links it in the output
+  # root, a cross build in the host toolchain directory.
+  gen_snapshot_output=gen_snapshot
+  if [[ "$cpu" != x64 || "$libc" == musl ]]; then
+    gen_snapshot_output=clang_x64/gen_snapshot
+  fi
+  run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" "$gen_snapshot_output"
 fi
 
 # The bare commit name is the Titan bundle (x64 glibc debug); every other
@@ -873,8 +879,8 @@ if ((runtime_spi_available)); then
   done
 fi
 if [[ "$mode" != debug ]]; then
-  [[ -f "$out_dir/gen_snapshot" ]] || die "engine build did not produce $out_dir/gen_snapshot"
-  cp -a "$out_dir/gen_snapshot" "$stage/gen_snapshot"
+  [[ -f "$out_dir/$gen_snapshot_output" ]] || die "engine build did not produce $out_dir/$gen_snapshot_output"
+  cp -a "$out_dir/$gen_snapshot_output" "$stage/gen_snapshot"
 fi
 
 stamp="local:$flutter_commit:$patches_sha256_actual"
