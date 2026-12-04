@@ -53,7 +53,7 @@ scripts/build-matrix.sh --parallel 4
 
 Use `--zip` para publicar `artifacts/dist/flutter-engine-<variante>.zip` e
 `--out <dir>` para escolher outro diretório de bundles. Em profile/release o
-script também inclui o `gen_snapshot` do host.
+script também inclui o `gen_snapshot` do host e o `flutter_patched_sdk` (dart:ui) daquele engine, usado para compilar os apps.
 
 ## Artefatos do SDK Flutter
 

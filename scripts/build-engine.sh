@@ -831,7 +831,8 @@ if [[ "$mode" != debug ]]; then
   if [[ "$cpu" != x64 || "$libc" == musl ]]; then
     gen_snapshot_output=clang_x64/gen_snapshot
   fi
-  run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" "$gen_snapshot_output"
+  run_within_cpu_budget ninja -C "$out_dir" -j "$jobs" -l "$load" "$gen_snapshot_output" \
+    flutter/build/archives:flutter_patched_sdk
 fi
 
 # The bare commit name is the Titan bundle (x64 glibc debug); every other
@@ -881,6 +882,11 @@ fi
 if [[ "$mode" != debug ]]; then
   [[ -f "$out_dir/$gen_snapshot_output" ]] || die "engine build did not produce $out_dir/$gen_snapshot_output"
   cp -a "$out_dir/$gen_snapshot_output" "$stage/gen_snapshot"
+  # An app compiled against the dart:ui of another engine crashes: the bundle carries its own.
+  platform="$out_dir/flutter_patched_sdk/platform_strong.dill"
+  [[ -f "$platform" ]] || die "engine build did not produce $platform"
+  mkdir -p "$stage/flutter_patched_sdk"
+  cp -a "$platform" "$stage/flutter_patched_sdk/"
 fi
 
 stamp="local:$flutter_commit:$patches_sha256_actual"

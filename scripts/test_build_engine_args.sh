@@ -114,6 +114,10 @@ if [[ "${1:-}" == -C ]]; then
         mkdir -p "$(dirname "$output_directory/$target")"
         : > "$output_directory/$target"
         ;;
+      flutter/build/archives:flutter_patched_sdk)
+        mkdir -p "$output_directory/flutter_patched_sdk"
+        : > "$output_directory/flutter_patched_sdk/platform_strong.dill"
+        ;;
     esac
   done
 fi
@@ -504,6 +508,10 @@ assert_log_contains "$ninja_log" 'flutter/shell/platform/embedder:flutter_engine
 assert_log_contains "$ninja_log" ' gen_snapshot'
 [[ -f "$temporary_directory/release-bundle/$flutter_commit-release-x64/gen_snapshot" ]] || {
   printf 'release bundle did not include gen_snapshot\n' >&2
+  exit 1
+}
+[[ -f "$temporary_directory/release-bundle/$flutter_commit-release-x64/flutter_patched_sdk/platform_strong.dill" ]] || {
+  printf 'release bundle did not include flutter_patched_sdk\n' >&2
   exit 1
 }
 
